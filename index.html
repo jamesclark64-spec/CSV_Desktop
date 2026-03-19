@@ -1,0 +1,1190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Survey Data Tool</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow+Condensed:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:       #111214;
+    --panel:    #1a1c20;
+    --card:     #20232a;
+    --border:   #2e3240;
+    --amber:    #e8a020;
+    --amber-lo: #b87a10;
+    --amber-hi: #ffbe50;
+    --green:    #3ecf6e;
+    --red:      #e05252;
+    --text:     #d6dae8;
+    --muted:    #6b7394;
+    --mono:     'Share Tech Mono', monospace;
+    --sans:     'Barlow Condensed', sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 16px;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── HEADER ── */
+  header {
+    background: var(--panel);
+    border-bottom: 2px solid var(--amber);
+    padding: 0 2rem;
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    height: 60px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .logo {
+    font-family: var(--mono);
+    font-size: 1.1rem;
+    color: var(--amber);
+    letter-spacing: 0.08em;
+    white-space: nowrap;
+  }
+  .logo span { color: var(--muted); }
+  .header-rule {
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+  .badge {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    padding: 2px 8px;
+    letter-spacing: 0.1em;
+  }
+
+  /* ── LAYOUT ── */
+  .main {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+    height: calc(100vh - 60px);
+  }
+
+  .pane {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .pane-left  { border-right: 1px solid var(--border); }
+
+  /* ── PANE HEADERS ── */
+  .pane-head {
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    padding: 0.75rem 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-shrink: 0;
+  }
+  .pane-head h2 {
+    font-family: var(--sans);
+    font-weight: 700;
+    font-size: 0.8rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--amber);
+  }
+  .pane-head .dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--amber);
+    box-shadow: 0 0 8px var(--amber);
+    flex-shrink: 0;
+  }
+  .pane-head .row-count {
+    margin-left: auto;
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+  .pane-head .row-count b { color: var(--amber-hi); }
+
+  /* ── CSV INPUT ── */
+  .csv-area {
+    flex: 1;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  textarea#csvInput {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    resize: none;
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: var(--text);
+    padding: 1rem 1.5rem;
+    line-height: 1.7;
+    caret-color: var(--amber);
+  }
+  textarea#csvInput::placeholder { color: var(--muted); }
+
+  /* ── PREVIEW TABLE ── */
+  .preview-wrap {
+    flex: 1;
+    overflow: auto;
+    padding: 0.5rem 1rem;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--mono);
+    font-size: 0.72rem;
+  }
+  th {
+    background: var(--panel);
+    color: var(--amber);
+    text-align: left;
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--amber-lo);
+    position: sticky;
+    top: 0;
+    letter-spacing: 0.1em;
+    white-space: nowrap;
+  }
+  td {
+    padding: 5px 10px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+    white-space: nowrap;
+  }
+  tr:hover td { background: #ffffff08; }
+  .no-data {
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    padding: 2rem;
+    text-align: center;
+  }
+
+  /* ── TOOLS PANE ── */
+  .tools-scroll {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  /* ── TOOL CARD ── */
+  .tool-card {
+    border-bottom: 1px solid var(--border);
+  }
+  .tool-title {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.9rem 1.5rem;
+    cursor: pointer;
+    user-select: none;
+    background: var(--panel);
+    transition: background 0.15s;
+  }
+  .tool-title:hover { background: var(--card); }
+  .tool-num {
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    padding: 1px 6px;
+    letter-spacing: 0.1em;
+  }
+  .tool-label {
+    font-weight: 700;
+    font-size: 0.78rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+  .tool-chevron {
+    margin-left: auto;
+    color: var(--muted);
+    font-size: 0.8rem;
+    transition: transform 0.2s;
+  }
+  .tool-card.open .tool-chevron { transform: rotate(90deg); }
+
+  .tool-body {
+    display: none;
+    padding: 1rem 1.5rem 1.5rem;
+    background: var(--card);
+    border-top: 1px solid var(--border);
+  }
+  .tool-card.open .tool-body { display: flex; flex-direction: column; gap: 0.9rem; }
+
+  /* ── CONTROLS ── */
+  label {
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    display: block;
+    margin-bottom: 4px;
+  }
+
+  .chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .chip {
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    padding: 5px 12px;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.05em;
+  }
+  .chip:hover, .chip.active {
+    border-color: var(--amber);
+    color: var(--amber);
+    background: #e8a02015;
+  }
+
+  input[type="text"] {
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 7px 12px;
+    outline: none;
+    width: 100%;
+    transition: border-color 0.15s;
+    caret-color: var(--amber);
+  }
+  input[type="text"]:focus { border-color: var(--amber); }
+
+  select {
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 7px 12px;
+    outline: none;
+    width: 100%;
+    cursor: pointer;
+  }
+  select:focus { border-color: var(--amber); }
+
+  .btn-row { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+
+  .btn {
+    font-family: var(--sans);
+    font-weight: 700;
+    font-size: 0.75rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    padding: 9px 18px;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn:hover { border-color: var(--amber); color: var(--amber); }
+  .btn.primary {
+    background: var(--amber);
+    color: #111;
+    border-color: var(--amber);
+  }
+  .btn.primary:hover { background: var(--amber-hi); border-color: var(--amber-hi); }
+  .btn.success {
+    background: var(--green);
+    color: #111;
+    border-color: var(--green);
+  }
+
+  /* ── OUTPUT ── */
+  .output-box {
+    position: relative;
+    margin-top: 0.5rem;
+  }
+  textarea.output {
+    width: 100%;
+    min-height: 130px;
+    max-height: 220px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: #a0e8b0;
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    padding: 0.75rem 1rem;
+    resize: vertical;
+    outline: none;
+    line-height: 1.65;
+  }
+  .output-actions {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+  }
+
+  /* ── NOTIFICATION ── */
+  .notif {
+    position: fixed;
+    bottom: 2rem;
+    right: 2rem;
+    background: var(--green);
+    color: #111;
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    padding: 10px 20px;
+    letter-spacing: 0.08em;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: all 0.25s;
+    pointer-events: none;
+    z-index: 999;
+  }
+  .notif.show { opacity: 1; transform: translateY(0); }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); }
+  ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 800px) {
+    .main { grid-template-columns: 1fr; grid-template-rows: auto 1fr; height: auto; }
+    .pane-left { border-right: none; border-bottom: 1px solid var(--border); height: 50vh; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">SURVEY<span>TOOL</span></div>
+  <div class="header-rule"></div>
+  <div class="badge">v1.0 // CSV PROCESSOR</div>
+</header>
+
+<div class="main">
+
+  <!-- ══════════ LEFT PANE — INPUT + PREVIEW ══════════ -->
+  <div class="pane pane-left">
+    <div class="pane-head">
+      <div class="dot"></div>
+      <h2>CSV Input</h2>
+      <div class="row-count">Points: <b id="rowCount">0</b></div>
+    </div>
+
+    <div class="csv-area" style="flex:0 0 auto; max-height:38%;">
+      <textarea id="csvInput" placeholder="Paste CSV here...
+e.g.
+ID,Easting,Northing,Elevation
+RT01,622224.053,241552.150,29.556
+RT02,622218.679,241518.733,28.593
+RT03,622211.564,241474.176,28.571"></textarea>
+    </div>
+
+    <div class="pane-head" style="border-top:1px solid var(--border);">
+      <div class="dot" style="background:var(--muted); box-shadow:none;"></div>
+      <h2>Preview</h2>
+    </div>
+
+    <div class="preview-wrap">
+      <div class="no-data" id="noData">Paste CSV data above to preview</div>
+      <table id="previewTable" style="display:none;"></table>
+    </div>
+  </div>
+
+  <!-- ══════════ RIGHT PANE — TOOLS ══════════ -->
+  <div class="pane">
+    <div class="pane-head">
+      <div class="dot" style="background:var(--green); box-shadow: 0 0 8px var(--green);"></div>
+      <h2>Tools</h2>
+    </div>
+
+    <div class="tools-scroll">
+
+      <!-- TOOL 1: SUFFIX APPENDER -->
+      <div class="tool-card open" id="card1">
+        <div class="tool-title" onclick="toggleCard('card1')">
+          <span class="tool-num">01</span>
+          <span class="tool-label">Suffix Appender</span>
+          <span class="tool-chevron">▶</span>
+        </div>
+        <div class="tool-body">
+          <div>
+            <label>Preset Suffixes</label>
+            <div class="chip-row" id="presetChips">
+              <div class="chip" onclick="selectChip(this, ',STN100')">,STN100</div>
+              <div class="chip" onclick="selectChip(this, ',PNT00')">,PNT00</div>
+              <div class="chip" onclick="selectChip(this, ',CTRL')">,CTRL</div>
+              <div class="chip" onclick="selectChip(this, ',BM')">,BM</div>
+            </div>
+          </div>
+          <div>
+            <label>Custom Suffix</label>
+            <input type="text" id="customSuffix" placeholder="e.g. ,MYCODE" oninput="clearChips()">
+          </div>
+          <div>
+            <label>Apply To</label>
+            <select id="suffixTarget">
+              <option value="all" selected>All rows (including header)</option>
+              <option value="data">Data rows only (skip header)</option>
+            </select>
+          </div>
+          <div class="btn-row">
+            <button class="btn primary" onclick="applySuffix()">Generate</button>
+            <button class="btn" onclick="clearOutput('suffixOutput', 'suffixActions')">Clear</button>
+          </div>
+          <div class="output-box" id="suffixOutputBox" style="display:none;">
+            <textarea class="output" id="suffixOutput" readonly></textarea>
+            <div class="output-actions" id="suffixActions">
+              <button class="btn" onclick="copyOutput('suffixOutput')">Copy</button>
+              <button class="btn" onclick="downloadOutput('suffixOutput', 'modified.csv', 'text/csv')">Download .CSV</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TOOL 2: LISP GENERATOR -->
+      <div class="tool-card" id="card2">
+        <div class="tool-title" onclick="toggleCard('card2')">
+          <span class="tool-num">02</span>
+          <span class="tool-label">AutoCAD LISP Generator</span>
+          <span class="tool-chevron">▶</span>
+        </div>
+        <div class="tool-body">
+          <div>
+            <label>Column Mapping (0-indexed)</label>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.5rem;">
+              <div>
+                <label style="color:#555; margin-bottom:2px;">ID Column #</label>
+                <input type="text" id="cadIdCol" value="0" style="width:100%;">
+              </div>
+              <div>
+                <label style="color:#555; margin-bottom:2px;">Easting (X) Col #</label>
+                <input type="text" id="cadECol" value="1" style="width:100%;">
+              </div>
+              <div>
+                <label style="color:#555; margin-bottom:2px;">Northing (Y) Col #</label>
+                <input type="text" id="cadNCol" value="2" style="width:100%;">
+              </div>
+              <div>
+                <label style="color:#555; margin-bottom:2px;">Elevation (Z) Col #</label>
+                <input type="text" id="cadZCol" value="3" style="width:100%;">
+              </div>
+            </div>
+          </div>
+          <div>
+            <label>Label Options</label>
+            <div class="chip-row">
+              <div class="chip active" id="cadLabelChip" onclick="toggleLabelChip()">Include Point Labels (TEXT)</div>
+              <div class="chip active" id="cadElevChip" onclick="toggleElevChip()">Include Elevation Labels</div>
+            </div>
+          </div>
+          <div>
+            <label>Text Height (drawing units)</label>
+            <input type="text" id="cadTextHeight" value="0.5">
+          </div>
+          <div>
+            <label>Layer Name</label>
+            <input type="text" id="cadLayer" value="SURVEY_POINTS">
+          </div>
+          <div>
+            <label>PDMODE (point style)</label>
+            <select id="cadPdmode">
+              <option value="35" selected>35 — Circle + X</option>
+              <option value="3">3 — X only</option>
+              <option value="34">34 — Circle only</option>
+              <option value="67">67 — Square + X</option>
+            </select>
+          </div>
+          <div class="btn-row">
+            <button class="btn primary" onclick="generateLISP()">Generate LISP</button>
+            <button class="btn" onclick="clearOutput('cadOutput', 'cadActions')">Clear</button>
+          </div>
+          <div style="font-family:var(--mono); font-size:0.68rem; color:var(--muted); line-height:1.6; margin-top:0.25rem;">
+            Load in AutoCAD: <b style="color:var(--text)">AP</b> → select .lsp → then type <b style="color:var(--amber)">SURVEYPOINTS</b>
+          </div>
+          <div class="output-box" id="cadOutputBox" style="display:none;">
+            <textarea class="output" id="cadOutput" readonly></textarea>
+            <div class="output-actions" id="cadActions">
+              <button class="btn" onclick="copyOutput('cadOutput')">Copy</button>
+              <button class="btn" onclick="downloadOutput('cadOutput', 'survey_points.lsp', 'text/plain')">Download .LSP</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TOOL 3: LISCAD FLD -->
+      <div class="tool-card" id="card3">
+        <div class="tool-title" onclick="toggleCard('card3')">
+          <span class="tool-num">03</span>
+          <span class="tool-label">LISCAD .FLD Export</span>
+          <span class="tool-chevron">▶</span>
+        </div>
+        <div class="tool-body">
+          <div>
+            <label>Job Name</label>
+            <input type="text" id="fldJobName" placeholder="e.g. SURVEY_2026">
+          </div>
+          <div>
+            <label>Job Description</label>
+            <input type="text" id="fldJobDesc" placeholder="e.g. Control Network Survey">
+          </div>
+          <div>
+            <label>Auto Point Codes</label>
+            <div style="font-family:var(--mono); font-size:0.72rem; color:var(--muted); line-height:1.7; padding: 6px 10px; border:1px solid var(--border); background:var(--bg);">
+              RT / ST / STN / JC → <b style="color:var(--amber)">STN100</b><br>
+              Everything else → <b style="color:var(--green)">PNT00</b>
+            </div>
+          </div>
+          <div>
+            <label>Coordinate Order in CSV</label>
+            <select id="fldCoordOrder">
+              <option value="ENZ" selected>ID, Easting, Northing, Elevation</option>
+              <option value="NEZ">ID, Northing, Easting, Elevation</option>
+              <option value="EN">ID, Easting, Northing (no elev)</option>
+            </select>
+          </div>
+          <div class="btn-row">
+            <button class="btn primary" onclick="generateFLD()">Generate .FLD</button>
+            <button class="btn" onclick="clearOutput('fldOutput', 'fldActions')">Clear</button>
+          </div>
+          <div class="output-box" id="fldOutputBox" style="display:none;">
+            <textarea class="output" id="fldOutput" readonly></textarea>
+            <div class="output-actions" id="fldActions">
+              <button class="btn" onclick="copyOutput('fldOutput')">Copy</button>
+              <button class="btn" onclick="downloadOutput('fldOutput', 'survey.fld', 'text/plain')">Download .FLD</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TOOL 4: IMAGE OCR -->
+      <div class="tool-card" id="card4">
+        <div class="tool-title" onclick="toggleCard('card4')">
+          <span class="tool-num">04</span>
+          <span class="tool-label">Image → CSV Extractor</span>
+          <span class="tool-chevron">▶</span>
+        </div>
+        <div class="tool-body">
+
+          <!-- API KEY -->
+          <div>
+            <label>Anthropic API Key
+              <span style="text-transform:none; font-size:0.65rem; color:#444;"> — required when running as a local file</span>
+            </label>
+            <div style="display:flex; gap:0.4rem; align-items:center;">
+              <input type="password" id="ocrApiKey" placeholder="sk-ant-api03-..." style="flex:1;"
+                oninput="saveApiKey()" autocomplete="off">
+              <button class="btn" onclick="toggleKeyVis()" id="keyVisBtn" style="flex-shrink:0; padding:7px 10px; font-size:0.7rem;">show</button>
+            </div>
+            <div style="font-family:var(--mono); font-size:0.64rem; color:var(--muted); margin-top:4px; line-height:1.6;">
+              Get yours at <b style="color:var(--text)">console.anthropic.com</b> → API Keys.
+              Key is saved in <b style="color:var(--text)">localStorage</b> — stays on your machine only.
+            </div>
+          </div>
+
+          <!-- DROP ZONE -->
+          <div>
+            <label>Upload or Paste Image</label>
+            <div id="dropZone" onclick="document.getElementById('imgFileInput').click()"
+              ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onDrop(event)"
+              style="border:2px dashed var(--border); background:var(--bg); padding:1.5rem;
+                     text-align:center; cursor:pointer; transition:all 0.2s;">
+              <div style="font-family:var(--mono); font-size:0.75rem; color:var(--muted); line-height:2;">
+                Click to browse or drag & drop<br>
+                <span style="font-size:0.65rem;">PNG, JPG, WEBP — screenshots, photos of printouts, field books</span>
+              </div>
+              <input type="file" id="imgFileInput" accept="image/*" style="display:none;" onchange="onFileSelect(event)">
+            </div>
+            <div style="font-family:var(--mono); font-size:0.65rem; color:var(--muted); margin-top:4px;">
+              Tip: Ctrl+V / ⌘V anywhere on this page to paste a screenshot directly.
+            </div>
+          </div>
+
+          <!-- PREVIEW -->
+          <div id="imgPreviewWrap" style="display:none;">
+            <label>Image Preview</label>
+            <div style="position:relative; display:inline-block; width:100%;">
+              <img id="imgPreview" style="max-width:100%; max-height:180px; border:1px solid var(--border); display:block;">
+              <button onclick="clearImage()" style="position:absolute; top:4px; right:4px;
+                background:#00000099; border:1px solid var(--border); color:var(--text);
+                font-family:var(--mono); font-size:0.7rem; padding:2px 8px; cursor:pointer;">✕ clear</button>
+            </div>
+          </div>
+
+          <div>
+            <label>Column Header Hint <span style="text-transform:none; font-size:0.65rem; color:#444;">(helps the AI name columns correctly)</span></label>
+            <input type="text" id="ocrHeaderHint" placeholder="e.g. ID,Easting,Northing,Elevation" value="ID,Easting,Northing,Elevation">
+          </div>
+
+          <div class="btn-row">
+            <button class="btn primary" id="ocrBtn" onclick="runOCR()">Extract Data</button>
+            <button class="btn" onclick="clearImage()">Clear Image</button>
+          </div>
+
+          <div id="ocrStatus" style="display:none; font-family:var(--mono); font-size:0.75rem; color:var(--amber); padding:6px 0; letter-spacing:0.08em;">
+            ◌ Sending to AI...
+          </div>
+
+          <div class="output-box" id="ocrOutputBox" style="display:none;">
+            <label>Extracted CSV</label>
+            <textarea class="output" id="ocrOutput" readonly style="min-height:100px;"></textarea>
+            <div class="output-actions">
+              <button class="btn success" onclick="injectToInput()">→ Load into CSV Input</button>
+              <button class="btn" onclick="copyOutput('ocrOutput')">Copy</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /tools-scroll -->
+  </div><!-- /pane right -->
+
+</div><!-- /main -->
+
+<div class="notif" id="notif">Copied to clipboard</div>
+
+<script>
+// ── PARSE CSV ──────────────────────────────────────────
+function parseCSV(raw) {
+  return raw.trim().split('\n').map(l => l.split(',').map(c => c.trim()));
+}
+
+function getDataRows(rows, skipHeader) {
+  if (!rows || rows.length === 0) return [];
+  const start = skipHeader ? 1 : 0;
+  return rows.slice(start);
+}
+
+// ── UPDATE PREVIEW ─────────────────────────────────────
+const csvInput = document.getElementById('csvInput');
+csvInput.addEventListener('input', updatePreview);
+
+function updatePreview() {
+  const raw = csvInput.value.trim();
+  const table = document.getElementById('previewTable');
+  const noData = document.getElementById('noData');
+  const rowCount = document.getElementById('rowCount');
+
+  if (!raw) {
+    table.style.display = 'none';
+    noData.style.display = 'block';
+    rowCount.textContent = '0';
+    return;
+  }
+
+  const rows = parseCSV(raw);
+  if (rows.length === 0) return;
+
+  const headers = rows[0];
+  const data = rows.slice(1).filter(r => r.some(c => c !== ''));
+  rowCount.textContent = data.length;
+
+  let html = '<thead><tr>' + headers.map(h => `<th>${h}</th>`).join('') + '</tr></thead>';
+  html += '<tbody>';
+  data.forEach(row => {
+    html += '<tr>' + row.map(c => `<td>${c}</td>`).join('') + '</tr>';
+  });
+  html += '</tbody>';
+
+  table.innerHTML = html;
+  table.style.display = 'table';
+  noData.style.display = 'none';
+}
+
+// ── HELPERS ────────────────────────────────────────────
+function showOutput(boxId, outputId, content) {
+  document.getElementById(boxId).style.display = 'block';
+  document.getElementById(outputId).value = content;
+}
+
+function clearOutput(outputId, actionsId) {
+  document.getElementById(outputId).value = '';
+  const box = document.getElementById(outputId).closest('.output-box');
+  if (box) box.style.display = 'none';
+}
+
+function toggleCard(id) {
+  document.getElementById(id).classList.toggle('open');
+}
+
+function notify(msg) {
+  const n = document.getElementById('notif');
+  n.textContent = msg;
+  n.classList.add('show');
+  setTimeout(() => n.classList.remove('show'), 2000);
+}
+
+function copyOutput(id) {
+  const text = document.getElementById(id).value;
+  navigator.clipboard.writeText(text).then(() => notify('✓  Copied to clipboard'));
+}
+
+function downloadOutput(id, filename, mime) {
+  const text = document.getElementById(id).value;
+  if (!text) return;
+  const blob = new Blob([text], { type: mime });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+}
+
+// ── CHIP LOGIC ─────────────────────────────────────────
+function selectChip(el, value) {
+  document.querySelectorAll('#presetChips .chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('customSuffix').value = '';
+}
+
+function clearChips() {
+  document.querySelectorAll('#presetChips .chip').forEach(c => c.classList.remove('active'));
+}
+
+let cadLabels = true;
+let cadElev   = true;
+function toggleLabelChip() {
+  cadLabels = !cadLabels;
+  document.getElementById('cadLabelChip').classList.toggle('active', cadLabels);
+}
+function toggleElevChip() {
+  cadElev = !cadElev;
+  document.getElementById('cadElevChip').classList.toggle('active', cadElev);
+}
+
+// ── TOOL 1: SUFFIX APPENDER ────────────────────────────
+function applySuffix() {
+  const raw = csvInput.value.trim();
+  if (!raw) { notify('⚠  No CSV data'); return; }
+
+  const active = document.querySelector('#presetChips .chip.active');
+  const suffix = document.getElementById('customSuffix').value || (active ? active.dataset.val || active.textContent : '');
+
+  if (!suffix) { notify('⚠  Choose or enter a suffix'); return; }
+
+  const target = document.getElementById('suffixTarget').value;
+  const rows = raw.split('\n');
+  const result = rows.map((row, i) => {
+    if (target === 'data' && i === 0) return row;
+    return row.trimEnd() + suffix;
+  }).join('\n');
+
+  showOutput('suffixOutputBox', 'suffixOutput', result);
+}
+
+// ── TOOL 2: LISP GENERATOR ─────────────────────────────
+function generateLISP() {
+  const raw = csvInput.value.trim();
+  if (!raw) { notify('⚠  No CSV data'); return; }
+
+  const rows = parseCSV(raw);
+  const data = getDataRows(rows, true).filter(r => r.some(c => c !== ''));
+  if (data.length === 0) { notify('⚠  No data rows found'); return; }
+
+  const idCol  = parseInt(document.getElementById('cadIdCol').value)  || 0;
+  const eCol   = parseInt(document.getElementById('cadECol').value)   || 1;
+  const nCol   = parseInt(document.getElementById('cadNCol').value)   || 2;
+  const zCol   = parseInt(document.getElementById('cadZCol').value)   || 3;
+  const th     = parseFloat(document.getElementById('cadTextHeight').value) || 0.5;
+  const layer  = document.getElementById('cadLayer').value.trim() || 'SURVEY_POINTS';
+  const pdmode = document.getElementById('cadPdmode').value || '35';
+  const inclLabels = cadLabels;
+  const inclElev   = cadElev;
+
+  // Group points into a single list
+  const pts = [];
+  data.forEach(row => {
+    const id = (row[idCol] || '').trim();
+    const E  = parseFloat(row[eCol]);
+    const N  = parseFloat(row[nCol]);
+    const Z  = (zCol < row.length) ? parseFloat(row[zCol]) : NaN;
+    if (!isNaN(E) && !isNaN(N)) pts.push({ id, E, N, Z });
+  });
+
+  if (pts.length === 0) { notify('⚠  No valid coordinate rows'); return; }
+
+  const L = [];
+  const th8 = (th * 0.8).toFixed(4);
+  const thS = th.toFixed(4);
+  const offS = (th * 0.4).toFixed(4);
+  const offE = (th * 1.6).toFixed(4);
+
+  L.push(';; =====================================================');
+  L.push(';; Survey Points LISP — Generated by SurveyTool');
+  L.push(`;; Points: ${pts.length}  |  Layer: ${layer}`);
+  L.push(';; Load: AP command → select this file');
+  L.push(';; Run:  type SURVEYPOINTS at the command line');
+  L.push(';; =====================================================');
+  L.push('');
+  L.push(`(defun c:SURVEYPOINTS ( / )`);
+  L.push('');
+  L.push('  ;; ── Settings ──');
+  L.push(`  (setvar "PDMODE" ${pdmode})`);
+  L.push(`  (setvar "PDSIZE" ${(-th).toFixed(4)})`);
+  L.push('');
+  L.push('  ;; ── Layer ──');
+  L.push(`  (command "_.LAYER" "M" "${layer}" "C" "2" "${layer}" "")`);
+  L.push('');
+  L.push('  ;; ── Data: (ID X Y Z) ──');
+  L.push('  (setq pts (list');
+
+  pts.forEach(p => {
+    const z = isNaN(p.Z) ? 0 : p.Z;
+    L.push(`    (list "${p.id}" ${p.E.toFixed(5)} ${p.N.toFixed(5)} ${z.toFixed(5)})`);
+  });
+
+  L.push('  ))');
+  L.push('');
+  L.push('  ;; ── Draw each point ──');
+  L.push('  (foreach p pts');
+  L.push('    (setq id (nth 0 p)');
+  L.push('          x  (nth 1 p)');
+  L.push('          y  (nth 2 p)');
+  L.push('          z  (nth 3 p)');
+  L.push('    )');
+  L.push('');
+  L.push('    ;; Point marker');
+  L.push('    (command "_.POINT" (list x y z))');
+  L.push('');
+
+  if (inclLabels) {
+    L.push('    ;; ID label — top-right of point');
+    L.push(`    (command "_.TEXT" "J" "BL"`);
+    L.push(`             (list (+ x ${offS}) (+ y ${offS}) z)`);
+    L.push(`             "${thS}" 0 id`);
+    L.push('    )');
+    L.push('');
+  }
+
+  if (inclElev) {
+    L.push('    ;; Elevation label — below point');
+    L.push(`    (command "_.TEXT" "J" "BL"`);
+    L.push(`             (list (+ x ${offS}) (- y ${offE}) z)`);
+    L.push(`             "${th8}" 0`);
+    L.push('             (rtos z 2 3)');
+    L.push('    )');
+    L.push('');
+  }
+
+  L.push('  ) ;; end foreach');
+  L.push('');
+  L.push(`  (princ (strcat "\\n" (itoa (length pts)) " points plotted on layer ${layer}."))`);
+  L.push('  (princ)');
+  L.push(')');
+  L.push('');
+  L.push(';; end of file');
+
+  showOutput('cadOutputBox', 'cadOutput', L.join('\n'));
+}
+
+// ── AUTO CODE from ID prefix ───────────────────────────
+function getPointCode(id) {
+  const upper = id.toUpperCase();
+  if (/^(STN|RT|ST|JC)/.test(upper)) return 'STN100';
+  return 'PNT00';
+}
+// ── TOOL 3: LISCAD .FLD (Leica GPS-500 format) ───────
+function generateFLD() {
+  const raw = csvInput.value.trim();
+  if (!raw) { notify('⚠  No CSV data'); return; }
+
+  const rows = parseCSV(raw);
+  const data = getDataRows(rows, true).filter(r => r.some(c => c !== ''));
+  if (data.length === 0) { notify('⚠  No data rows found'); return; }
+
+  const jobName = document.getElementById('fldJobName').value.trim() || 'SURVEY';
+  const jobDesc = document.getElementById('fldJobDesc').value.trim() || 'Survey Points';
+  const order   = document.getElementById('fldCoordOrder').value;
+
+  const now = new Date();
+  const dd  = now.getDate().toString().padStart(2,'0');
+  const mm  = (now.getMonth()+1).toString().padStart(2,'0');
+  const yyyy = now.getFullYear();
+  const dateStr = `${dd}/${mm}/${yyyy}`;
+
+  const months = ['January','February','March','April','May','June',
+                  'July','August','September','October','November','December'];
+  const longDate = `${now.getDate()} ${months[now.getMonth()]} ${yyyy}`;
+
+  function fmtCoord(val) { return val.toFixed(5).padStart(16, ' '); }
+  function fmtElev(val)  { return val.toFixed(5).padStart(12, ' '); }
+  function fmtId(id)     { return id.padEnd(16, ' '); }
+
+  let lineNum = 1;
+  const lines = [];
+
+  function addLine(content) {
+    lines.push(`${String(lineNum).padStart(2,' ')}    ${content}`);
+    lineNum++;
+  }
+
+  addLine(`010  Leica GPS-500   ${jobName}.fld`);
+  addLine(`011  ${longDate}`);
+  addLine(`053 M`);
+  addLine(`021 XY`);
+  addLine(`; Generated by SurveyTool — ${jobDesc}`);
+  addLine(`001 ${jobName}`);
+  addLine(`003 `);
+  addLine(`009 ${dateStr}`);
+  addLine(`045             CS20         0000000`);
+
+  lineNum++; // skip line 10
+
+  data.forEach(row => {
+    const id = (row[0] || '').trim();
+    let E, N, Z;
+
+    if (order === 'ENZ') {
+      E = parseFloat(row[1]); N = parseFloat(row[2]);
+      Z = row[3] !== undefined ? parseFloat(row[3]) : null;
+    } else if (order === 'NEZ') {
+      N = parseFloat(row[1]); E = parseFloat(row[2]);
+      Z = row[3] !== undefined ? parseFloat(row[3]) : null;
+    } else {
+      E = parseFloat(row[1]); N = parseFloat(row[2]); Z = null;
+    }
+
+    if (isNaN(E) || isNaN(N)) return;
+
+    const code = getPointCode(id);
+    const zStr = (Z !== null && !isNaN(Z)) ? fmtElev(Z) : '      0.00000';
+    addLine(`116             ${fmtId(id)}${fmtCoord(E)}${fmtCoord(N)}${zStr}       ${code}`);
+  });
+
+  showOutput('fldOutputBox', 'fldOutput', lines.join('\n'));
+}
+
+// ── TOOL 4: IMAGE OCR ─────────────────────────────────
+let ocrImageBase64 = null;
+let ocrImageType   = 'image/png';
+
+// Persist API key in localStorage
+function saveApiKey() {
+  const v = document.getElementById('ocrApiKey').value.trim();
+  if (v) localStorage.setItem('surveytool_apikey', v);
+  else   localStorage.removeItem('surveytool_apikey');
+}
+function loadApiKey() {
+  const saved = localStorage.getItem('surveytool_apikey');
+  if (saved) document.getElementById('ocrApiKey').value = saved;
+}
+function toggleKeyVis() {
+  const el  = document.getElementById('ocrApiKey');
+  const btn = document.getElementById('keyVisBtn');
+  if (el.type === 'password') { el.type = 'text';     btn.textContent = 'hide'; }
+  else                        { el.type = 'password'; btn.textContent = 'show'; }
+}
+
+function setImagePreview(base64, mimeType) {
+  ocrImageBase64 = base64;
+  ocrImageType   = mimeType;
+  document.getElementById('imgPreview').src = `data:${mimeType};base64,${base64}`;
+  document.getElementById('imgPreviewWrap').style.display = 'block';
+  document.getElementById('dropZone').style.borderColor   = 'var(--amber)';
+}
+
+function clearImage() {
+  ocrImageBase64 = null;
+  document.getElementById('imgPreviewWrap').style.display = 'none';
+  document.getElementById('imgPreview').src               = '';
+  document.getElementById('imgFileInput').value           = '';
+  document.getElementById('dropZone').style.borderColor   = 'var(--border)';
+  document.getElementById('ocrOutputBox').style.display   = 'none';
+  document.getElementById('ocrStatus').style.display      = 'none';
+}
+
+function fileToBase64(file) {
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload  = () => res(r.result.split(',')[1]);
+    r.onerror = () => rej(new Error('Read failed'));
+    r.readAsDataURL(file);
+  });
+}
+
+async function onFileSelect(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  setImagePreview(await fileToBase64(file), file.type || 'image/png');
+}
+function onDragOver(e) {
+  e.preventDefault();
+  document.getElementById('dropZone').style.borderColor = 'var(--amber)';
+}
+function onDragLeave() {
+  if (!ocrImageBase64) document.getElementById('dropZone').style.borderColor = 'var(--border)';
+}
+async function onDrop(e) {
+  e.preventDefault();
+  const file = e.dataTransfer.files[0];
+  if (!file || !file.type.startsWith('image/')) return;
+  setImagePreview(await fileToBase64(file), file.type);
+}
+
+document.addEventListener('paste', async (e) => {
+  const items = e.clipboardData?.items;
+  if (!items) return;
+  for (const item of items) {
+    if (item.type.startsWith('image/')) {
+      const file = item.getAsFile();
+      if (file) {
+        setImagePreview(await fileToBase64(file), item.type);
+        document.getElementById('card4').classList.add('open');
+        notify('✓  Image pasted — click Extract Data');
+      }
+      break;
+    }
+  }
+});
+
+// Single API attempt with timeout
+async function attemptOCR(apiKey, base64, mimeType, prompt) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 30000); // 30s timeout
+
+  try {
+    const headers = { 'Content-Type': 'application/json' };
+    if (apiKey) headers['X-Api-Key'] = apiKey;
+
+    const response = await fetch('/proxy/messages', {
+      method: 'POST',
+      headers,
+      signal: controller.signal,
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{
+          role: 'user',
+          content: [
+            { type: 'image', source: { type: 'base64', media_type: mimeType, data: base64 } },
+            { type: 'text', text: prompt }
+          ]
+        }]
+      })
+    });
+
+    clearTimeout(timer);
+    const data = await response.json();
+
+    if (!response.ok) {
+      const msg = data?.error?.message || `HTTP ${response.status}`;
+      if (response.status === 401) throw new Error('Invalid API key — check it at console.anthropic.com');
+      if (response.status === 429) throw new Error('RATE_LIMIT');
+      throw new Error(msg);
+    }
+
+    return (data.content || [])
+      .filter(b => b.type === 'text')
+      .map(b => b.text)
+      .join('')
+      .trim()
+      .replace(/^```[^\n]*\n?/, '').replace(/```$/, '').trim();
+
+  } catch (err) {
+    clearTimeout(timer);
+    if (err.name === 'AbortError') throw new Error('Request timed out — try again');
+    throw err;
+  }
+}
+
+async function runOCR() {
+  if (!ocrImageBase64) { notify('⚠  No image loaded'); return; }
+
+  const apiKey = document.getElementById('ocrApiKey').value.trim();
+  const hint   = document.getElementById('ocrHeaderHint').value.trim();
+  const status = document.getElementById('ocrStatus');
+  const btn    = document.getElementById('ocrBtn');
+
+  const prompt = `You are a survey data extraction assistant.
+Look at this image and extract ALL the tabular/columnar data you can see into CSV format.
+${hint ? `The columns should be: ${hint}` : 'Infer column names from context or use ID,Col1,Col2,Col3.'}
+Rules:
+- Output ONLY raw CSV text — no markdown, no backticks, no explanation.
+- First row must be the header.
+- Preserve point IDs exactly as shown.
+- Comma delimiter. Missing value = empty cell (two commas).
+- No trailing commas.`;
+
+  const MAX_RETRIES = 3;
+  btn.disabled = true;
+
+  for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
+    status.style.display = 'block';
+    status.style.color   = 'var(--amber)';
+    status.textContent   = attempt === 1
+      ? '◌  Sending to AI...'
+      : `◌  Retry ${attempt - 1} of ${MAX_RETRIES - 1}...`;
+
+    try {
+      const result = await attemptOCR(apiKey, ocrImageBase64, ocrImageType, prompt);
+      status.style.display = 'none';
+      document.getElementById('ocrOutputBox').style.display = 'block';
+      document.getElementById('ocrOutput').value = result;
+      notify('✓  Data extracted!');
+      btn.disabled = false;
+      return;
+
+    } catch (err) {
+      if (err.message === 'RATE_LIMIT' && attempt < MAX_RETRIES) {
+        const wait = attempt * 4000;
+        status.textContent = `⏳  Rate limited — waiting ${wait/1000}s before retry ${attempt}...`;
+        await new Promise(r => setTimeout(r, wait));
+        continue;
+      }
+      // Non-retryable or out of retries
+      status.style.color   = 'var(--red)';
+      status.textContent   = '⚠  ' + (err.message || 'Unknown error');
+      // Helpful hints
+      if (err.message.includes('fetch') || err.message.includes('network') || err.message.includes('Failed')) {
+        status.textContent += ' — check your internet connection and API key';
+      }
+      btn.disabled = false;
+      return;
+    }
+  }
+
+  btn.disabled = false;
+}
+
+function injectToInput() {
+  const csv = document.getElementById('ocrOutput').value.trim();
+  if (!csv) return;
+  document.getElementById('csvInput').value = csv;
+  updatePreview();
+  notify('✓  Loaded into CSV Input');
+  document.getElementById('csvInput').scrollTop = 0;
+}
+
+// ── INIT ───────────────────────────────────────────────
+// Pre-fill chip data attributes
+document.querySelectorAll('#presetChips .chip').forEach(chip => {
+  chip.dataset.val = chip.textContent;
+});
+// Restore saved API key
+loadApiKey();
+</script>
+</body>
+</html>
